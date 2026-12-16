@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ورشة odeesia</title>
+<meta name="claude:search" content="صفحة بداية شخصية وردية باسم ورشة odeesia. تضيف فيها مواقعك باسم وصورة ورابط، ثم تفتح أي موقع بالضغط على أيقونته.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f9c6d8;--card:#fff5f8;--ink:#4a1230;--accent:#b4235f;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#4d1d35;--card:#6a2b4b;--ink:#ffe3ee;--accent:#ff8fbb;--on:#3a0d24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#4d1d35;--card:#6a2b4b;--ink:#ffe3ee;--accent:#ff8fbb;--on:#3a0d24;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,sans-serif}
+main{max-width:760px;margin:auto;padding:32px 20px}
+h1{font-family:"Aref Ruqaa",serif;font-size:clamp(2.4rem,9vw,3.8rem);text-align:center;margin:0 0 32px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:18px}
+.tile{position:relative;text-align:center}
+.tile a,#add{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:14px 8px;border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;font:700 1rem Tajawal,Tahoma,sans-serif;border:0;cursor:pointer;overflow-wrap:anywhere}
+.pic{width:72px;height:72px;border-radius:18px;object-fit:cover;display:grid;place-items:center;background:var(--accent);color:var(--on);font-size:2.4rem}
+#add{border:2px dashed var(--accent);background:transparent}
+.edit{position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;border:0;background:var(--bg);color:var(--ink);cursor:pointer;font-size:1rem}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+dialog{width:min(92vw,360px);border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:22px}
+dialog::backdrop{background:rgba(74,18,48,.55)}
+label{display:block;margin-bottom:12px;font-weight:700}
+input{display:block;width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--accent);background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{padding:10px 18px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:var(--ink);font:700 1rem Tajawal,sans-serif;cursor:pointer}
+.row #save{background:var(--accent);color:var(--on)}
+#msg{color:var(--accent);min-height:1.4em;margin:0 0 8px}
+</style>
+</head>
+<body>
+<main>
+<h1><bdi>ورشة odeesia</bdi></h1>
+<div id="grid"></div>
+</main>
+<dialog id="dlg">
+<label>اسم الموقع<input id="name"></label>
+<label>رابط الموقع<input id="url" dir="ltr" inputmode="url" placeholder="example.com"></label>
+<label>الصورة (اختيارية)<input id="file" type="file" accept="image/*"></label>
+<p id="msg" role="alert"></p>
+<div class="row"><button id="save">حفظ</button><button id="cancel">إلغاء</button><button id="del">حذف</button></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id), KEY='owaisya-sites';
+let sites=[], current=-1, image='';
+try{sites=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+function store(list){
+  try{localStorage.setItem(KEY,JSON.stringify(list));return true}catch(e){return false}
+}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
+function render(){
+  const g=$('grid');g.textContent='';
+  sites.forEach((s,i)=>{
+    const t=el('div','tile'),a=el('a');
+    a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';
+    let p;
+    if(s.image){p=el('img','pic');p.src=s.image;p.alt=''}else p=el('span','pic',Array.from(s.name)[0]);
+    a.append(p,el('span','',s.name));
+    const b=el('button','edit','✎');b.setAttribute('aria-label','تعديل '+s.name);b.onclick=()=>open(i);
+    t.append(a,b);g.append(t);
+  });
+  const add=el('button');add.id='add';add.append(el('span','pic','+'),el('span','','إضافة موقع'));add.onclick=()=>open(-1);g.append(add);
+}
+function open(i){
+  current=i;const s=sites[i]||{name:'',url:'',image:''};
+  $('name').value=s.name;$('url').value=s.url;$('file').value='';image=s.image;
+  $('msg').textContent='';$('del').hidden=i<0;$('del').textContent='حذف';$('dlg').showModal();
+}
+$('file').onchange=()=>{
+  const f=$('file').files[0];if(!f)return;
+  const src=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=144;
+    const m=Math.min(img.width,img.height);
+    c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,144,144);
+    image=c.toDataURL('image/png');URL.revokeObjectURL(src);
+  };
+  img.onerror=()=>$('msg').textContent='تعذّرت قراءة الصورة، اختر صورة أخرى.';
+  img.src=src;
+};
+function commit(list){
+  const saved=store(list);sites=list;render();
+  if(saved)$('dlg').close();else $('msg').textContent='ظهر التغيير لكن المتصفح لم يحفظه، وقد يضيع عند إغلاق الصفحة.';
+}
+$('save').onclick=()=>{
+  const name=$('name').value.trim();let url=$('url').value.trim();
+  if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+  try{if(!new URL(url).hostname.includes('.'))throw 0}catch(e){url=''}
+  if(!name||!url){$('msg').textContent='اكتب اسم الموقع ورابطًا صحيحًا.';return}
+  const list=sites.slice();list[current<0?list.length:current]={name,url,image};
+  current=current<0?list.length-1:current;commit(list);
+};
+$('cancel').onclick=()=>$('dlg').close();
+$('del').onclick=()=>{
+  if($('del').textContent==='حذف'){$('del').textContent='اضغط للتأكيد';return}
+  commit(sites.filter((_,i)=>i!==current));
+};
+render();
+</script>
+</body>
+</html>
